@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Vendors</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #f4f7f6;
+            color: #173f35;
+        }
+
+        header {
+            background: #125b4b;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+        }
+
+        input, select {
+            padding: 10px;
+            margin: 5px;
+        }
+
+        button {
+            padding: 10px 18px;
+            background: #125b4b;
+            color: white;
+            border: none;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #e4efec;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+
+    <h1>Vendors</h1>
+
+    <a href="dashboard.html">
+        ← Back to Dashboard
+    </a>
+
+</header>
+
+<div class="container">
+
+    <div class="card">
+
+        <h2>Add Vendor</h2>
+
+        <input id="name" placeholder="Vendor Name">
+
+        <input id="contact" placeholder="Contact">
+
+        <input id="email" placeholder="Email">
+
+        <input id="serviceType" placeholder="Service Type">
+
+        <select id="status">
+
+            <option value="ACTIVE">ACTIVE</option>
+
+            <option value="INACTIVE">INACTIVE</option>
+
+        </select>
+
+        <button onclick="addVendor()">
+            Add Vendor
+        </button>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Vendor List</h2>
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Contact</th>
+                    <th>Email</th>
+                    <th>Service</th>
+                    <th>Status</th>
+                </tr>
+
+            </thead>
+
+            <tbody id="vendorTable"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+async function loadVendors() {
+
+    const response =
+        await fetch("/api/business/vendors");
+
+    const vendors =
+        await response.json();
+
+    const table =
+        document.getElementById("vendorTable");
+
+    table.innerHTML = "";
+
+    vendors.forEach(vendor => {
+
+        table.innerHTML += `
+            <tr>
+                <td>${vendor.id}</td>
+                <td>${vendor.name}</td>
+                <td>${vendor.contact}</td>
+                <td>${vendor.email}</td>
+                <td>${vendor.serviceType}</td>
+                <td>${vendor.status}</td>
+            </tr>
+        `;
+
+    });
+}
+
+async function addVendor() {
+
+    const vendor = {
+
+        name: document.getElementById("name").value,
+
+        contact: document.getElementById("contact").value,
+
+        email: document.getElementById("email").value,
+
+        serviceType:
+            document.getElementById("serviceType").value,
+
+        status:
+            document.getElementById("status").value
+    };
+
+    await fetch("/api/business/vendors", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify(vendor)
+    });
+
+    alert("Vendor added successfully!");
+
+    loadVendors();
+}
+
+loadVendors();
+
+</script>
+
+</body>
+</html>

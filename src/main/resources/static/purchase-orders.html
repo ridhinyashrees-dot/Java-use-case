@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Purchase Orders</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #f4f7f6;
+            color: #173f35;
+        }
+
+        header {
+            background: #125b4b;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+        }
+
+        input {
+            padding: 10px;
+            margin: 5px;
+        }
+
+        button {
+            padding: 10px 18px;
+            background: #125b4b;
+            color: white;
+            border: none;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #e4efec;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+
+    <h1>Purchase Orders</h1>
+
+    <a href="dashboard.html">
+        ← Back to Dashboard
+    </a>
+
+</header>
+
+<div class="container">
+
+    <div class="card">
+
+        <h2>Create Purchase Order</h2>
+
+        <input id="partyName" placeholder="Vendor Name">
+
+        <input id="description" placeholder="Description">
+
+        <input id="amount" type="number" placeholder="Amount">
+
+        <input id="status" value="PENDING">
+
+        <button onclick="addPurchase()">
+            Create Purchase
+        </button>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Purchase Orders</h2>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Vendor</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+
+            <tbody id="table"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+async function loadPurchases() {
+
+    const response =
+        await fetch("/api/business/transactions");
+
+    const transactions =
+        await response.json();
+
+    const table =
+        document.getElementById("table");
+
+    table.innerHTML = "";
+
+    transactions
+        .filter(t => t.type === "PURCHASE")
+        .forEach(t => {
+
+            table.innerHTML += `
+                <tr>
+                    <td>${t.id}</td>
+                    <td>${t.partyName}</td>
+                    <td>${t.description}</td>
+                    <td>₹${t.amount}</td>
+                    <td>${t.status}</td>
+                    <td>${t.date ?? "-"}</td>
+                </tr>
+            `;
+
+        });
+}
+
+async function addPurchase() {
+
+    const transaction = {
+
+        type: "PURCHASE",
+
+        partyName:
+            document.getElementById("partyName").value,
+
+        description:
+            document.getElementById("description").value,
+
+        amount:
+            Number(document.getElementById("amount").value),
+
+        status:
+            document.getElementById("status").value
+    };
+
+    await fetch("/api/business/transactions", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify(transaction)
+    });
+
+    alert("Purchase order created!");
+
+    loadPurchases();
+}
+
+loadPurchases();
+
+</script>
+
+</body>
+</html>

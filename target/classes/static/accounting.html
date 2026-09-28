@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Accounting</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #f4f7f6;
+            color: #173f35;
+        }
+
+        header {
+            background: #125b4b;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+        }
+
+        input, select {
+            padding: 10px;
+            margin: 5px;
+        }
+
+        button {
+            padding: 10px 18px;
+            background: #125b4b;
+            color: white;
+            border: none;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #e4efec;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+
+    <h1>Accounting</h1>
+
+    <a href="dashboard.html">
+        ← Back to Dashboard
+    </a>
+
+</header>
+
+<div class="container">
+
+    <div class="card">
+
+        <h2>Add Accounting Record</h2>
+
+        <input id="accountType" placeholder="Account Type">
+
+        <input id="description" placeholder="Description">
+
+        <input id="amount" type="number" placeholder="Amount">
+
+        <select id="transactionType">
+
+            <option value="CREDIT">CREDIT</option>
+
+            <option value="DEBIT">DEBIT</option>
+
+        </select>
+
+        <button onclick="addRecord()">
+            Add Record
+        </button>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Accounting Records</h2>
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>ID</th>
+                    <th>Account Type</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>Transaction Type</th>
+                    <th>Date</th>
+                </tr>
+
+            </thead>
+
+            <tbody id="table"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+async function loadRecords() {
+
+    const response =
+        await fetch("/api/reports/accounting");
+
+    const records =
+        await response.json();
+
+    const table =
+        document.getElementById("table");
+
+    table.innerHTML = "";
+
+    records.forEach(record => {
+
+        table.innerHTML += `
+            <tr>
+                <td>${record.id}</td>
+                <td>${record.accountType}</td>
+                <td>${record.description}</td>
+                <td>₹${record.amount}</td>
+                <td>${record.transactionType}</td>
+                <td>${record.date ?? "-"}</td>
+            </tr>
+        `;
+
+    });
+}
+
+async function addRecord() {
+
+    const record = {
+
+        accountType:
+            document.getElementById("accountType").value,
+
+        description:
+            document.getElementById("description").value,
+
+        amount:
+            Number(document.getElementById("amount").value),
+
+        transactionType:
+            document.getElementById("transactionType").value
+    };
+
+    await fetch("/api/reports/accounting", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify(record)
+    });
+
+    alert("Accounting record added!");
+
+    loadRecords();
+}
+
+loadRecords();
+
+</script>
+
+</body>
+</html>

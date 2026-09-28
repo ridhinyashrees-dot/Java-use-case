@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Silo Units</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #f4f7f6;
+            color: #173f35;
+        }
+
+        header {
+            background: #125b4b;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        input, select {
+            padding: 10px;
+            margin: 5px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 10px 18px;
+            background: #125b4b;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #e4efec;
+        }
+
+        a {
+            color: white;
+            text-decoration: none;
+        }
+
+        /* EDIT BUTTON */
+
+        .edit-btn {
+            background: #f59e0b;
+            color: white;
+            padding: 7px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+
+        /* DELETE BUTTON */
+
+        .delete-btn {
+            background: #dc2626;
+            color: white;
+            padding: 7px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .edit-btn:hover,
+        .delete-btn:hover {
+            opacity: 0.85;
+        }
+
+    </style>
+</head>
+
+<body>
+
+<header>
+
+    <h1>Silo Units</h1>
+
+    <a href="dashboard.html">
+        ← Back to Dashboard
+    </a>
+
+</header>
+
+
+<div class="container">
+
+
+    <!-- ADD / EDIT SILO -->
+
+    <div class="card">
+
+        <h2 id="formTitle">Add Silo Unit</h2>
+
+        <input
+            id="siloName"
+            placeholder="Silo Name"
+        >
+
+        <input
+            id="location"
+            placeholder="Location"
+        >
+
+        <input
+            id="capacity"
+            type="number"
+            placeholder="Capacity"
+        >
+
+        <select id="status">
+
+            <option value="ACTIVE">
+                ACTIVE
+            </option>
+
+            <option value="INACTIVE">
+                INACTIVE
+            </option>
+
+        </select>
+
+
+        <button
+            id="submitButton"
+            onclick="addSilo()"
+        >
+            Add Silo
+        </button>
+
+
+        <!-- CANCEL EDIT -->
+
+        <button
+            id="cancelButton"
+            onclick="cancelEdit()"
+            style="display:none; background:#777;"
+        >
+            Cancel
+        </button>
+
+    </div>
+
+
+    <!-- ALL SILOS -->
+
+    <div class="card">
+
+        <h2>All Silo Units</h2>
+
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>ID</th>
+
+                    <th>Silo Name</th>
+
+                    <th>Location</th>
+
+                    <th>Capacity</th>
+
+                    <th>Status</th>
+
+                    <th>Actions</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody id="siloTable">
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+
+<script>
+
+
+/* --------------------------------
+   CURRENT EDITING SILO ID
+-------------------------------- */
+
+let editingSiloId = null;
+
+
+/* --------------------------------
+   LOAD ALL SILOS
+-------------------------------- */
+
+async function loadSilos() {
+
+    try {
+
+        const response =
+            await fetch("/api/silos/units");
+
+        const silos =
+            await response.json();
+
+        const table =
+            document.getElementById("siloTable");
+
+        table.innerHTML = "";
+
+
+        silos.forEach(silo => {
+
+            table.innerHTML += `
+
+                <tr>
+
+                    <td>
+                        ${silo.id}
+                    </td>
+
+                    <td>
+                        ${silo.siloName}
+                    </td>
+
+                    <td>
+                        ${silo.location}
+                    </td>
+
+                    <td>
+                        ${silo.capacity}
+                    </td>
+
+                    <td>
+                        ${silo.status}
+                    </td>
+
+                    <td>
+
+                        <button
+                            class="edit-btn"
+                            onclick="editSilo(${silo.id})"
+                        >
+                            ✏️ Edit
+                        </button>
+
+                        <button
+                            class="delete-btn"
+                            onclick="deleteSilo(${silo.id})"
+                        >
+                            🗑 Delete
+                        </button>
+
+                    </td>
+
+                </tr>
+
+            `;
+
+        });
+
+    } catch (error) {
+
+        console.error(
+            "Could not load silos:",
+            error
+        );
+
+    }
+
+}
+
+
+/* --------------------------------
+   ADD SILO
+-------------------------------- */
+
+async function addSilo() {
+
+    const silo = {
+
+        siloName:
+            document.getElementById("siloName").value,
+
+        location:
+            document.getElementById("location").value,
+
+        capacity:
+            Number(
+                document.getElementById("capacity").value
+            ),
+
+        status:
+            document.getElementById("status").value
+    };
+
+
+    /* Basic validation */
+
+    if (
+        !silo.siloName ||
+        !silo.location ||
+        !silo.capacity
+    ) {
+
+        alert("Please fill all fields.");
+
+        return;
+    }
+
+
+    try {
+
+        const response =
+            await fetch(
+                "/api/silos/units",
+                {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+
+                    body:
+                        JSON.stringify(silo)
+
+                }
+            );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Failed to add silo"
+            );
+
+        }
+
+
+        alert(
+            "Silo added successfully!"
+        );
+
+
+        clearForm();
+
+        loadSilos();
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(
+            "Failed to add silo."
+        );
+
+    }
+
+}
+
+
+/* --------------------------------
+   EDIT SILO
+-------------------------------- */
+
+async function editSilo(id) {
+
+    try {
+
+        const response =
+            await fetch(
+                `/api/silos/units/${id}`
+            );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Silo not found"
+            );
+
+        }
+
+
+        const silo =
+            await response.json();
+
+
+        /* Put existing values into form */
+
+        document.getElementById("siloName").value =
+            silo.siloName;
+
+        document.getElementById("location").value =
+            silo.location;
+
+        document.getElementById("capacity").value =
+            silo.capacity;
+
+        document.getElementById("status").value =
+            silo.status;
+
+
+        /* Store ID */
+
+        editingSiloId = id;
+
+
+        /* Change form appearance */
+
+        document.getElementById(
+            "formTitle"
+        ).innerText =
+            "Edit Silo Unit";
+
+
+        document.getElementById(
+            "submitButton"
+        ).innerText =
+            "Update Silo";
+
+
+        document.getElementById(
+            "submitButton"
+        ).onclick =
+            updateSilo;
+
+
+        document.getElementById(
+            "cancelButton"
+        ).style.display =
+            "inline-block";
+
+
+        /* Scroll to form */
+
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+        });
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(
+            "Could not load silo details."
+        );
+
+    }
+
+}
+
+
+/* --------------------------------
+   UPDATE SILO
+-------------------------------- */
+
+async function updateSilo() {
+
+    if (editingSiloId === null) {
+
+        return;
+
+    }
+
+
+    const silo = {
+
+        siloName:
+            document.getElementById("siloName").value,
+
+        location:
+            document.getElementById("location").value,
+
+        capacity:
+            Number(
+                document.getElementById("capacity").value
+            ),
+
+        status:
+            document.getElementById("status").value
+    };
+
+
+    try {
+
+        const response =
+            await fetch(
+                `/api/silos/units/${editingSiloId}`,
+                {
+
+                    method: "PUT",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+
+                    body:
+                        JSON.stringify(silo)
+
+                }
+            );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Update failed"
+            );
+
+        }
+
+
+        alert(
+            "Silo updated successfully!"
+        );
+
+
+        cancelEdit();
+
+        loadSilos();
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(
+            "Failed to update silo."
+        );
+
+    }
+
+}
+
+
+/* --------------------------------
+   DELETE SILO
+-------------------------------- */
+
+async function deleteSilo(id) {
+
+
+    const confirmDelete =
+        confirm(
+            "Are you sure you want to delete this silo?"
+        );
+
+
+    if (!confirmDelete) {
+
+        return;
+
+    }
+
+
+    try {
+
+        const response =
+            await fetch(
+                `/api/silos/units/${id}`,
+                {
+
+                    method: "DELETE"
+
+                }
+            );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Delete failed"
+            );
+
+        }
+
+
+        alert(
+            "Silo deleted successfully!"
+        );
+
+
+        loadSilos();
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        alert(
+            "Failed to delete silo."
+        );
+
+    }
+
+}
+
+
+/* --------------------------------
+   CANCEL EDIT
+-------------------------------- */
+
+function cancelEdit() {
+
+    editingSiloId = null;
+
+
+    document.getElementById(
+        "formTitle"
+    ).innerText =
+        "Add Silo Unit";
+
+
+    document.getElementById(
+        "submitButton"
+    ).innerText =
+        "Add Silo";
+
+
+    document.getElementById(
+        "submitButton"
+    ).onclick =
+        addSilo;
+
+
+    document.getElementById(
+        "cancelButton"
+    ).style.display =
+        "none";
+
+
+    clearForm();
+
+}
+
+
+/* --------------------------------
+   CLEAR FORM
+-------------------------------- */
+
+function clearForm() {
+
+    document.getElementById(
+        "siloName"
+    ).value = "";
+
+    document.getElementById(
+        "location"
+    ).value = "";
+
+    document.getElementById(
+        "capacity"
+    ).value = "";
+
+    document.getElementById(
+        "status"
+    ).value = "ACTIVE";
+
+}
+
+
+/* --------------------------------
+   INITIAL LOAD
+-------------------------------- */
+
+loadSilos();
+
+</script>
+
+
+</body>
+</html>

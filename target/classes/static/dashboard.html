@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Grain Silo Hub</title>
+
+    <link rel="stylesheet"
+          href="css/style.css">
+
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            🌾 Grain Silo Hub
+        </div>
+
+        <nav>
+
+            <a href="#" class="active">Dashboard</a>
+
+            <h4>OPERATIONS</h4>
+
+            <a href="silos.html">Silo Units</a>
+            <a href="telemetry.html">Telemetry</a>
+
+            <a href="aeration.html">Aeration</a>
+
+
+            <h4>BUSINESS</h4>
+
+            <a href="customers.html">Customers</a>
+            <a href="vendors.html">Vendors</a>
+
+            <a href="sales-orders.html">Sales Orders</a>
+
+<a href="purchase-orders.html">Purchase Orders</a>
+
+<a href="customer-invoices.html">Customer Invoices</a>
+
+<a href="vendor-bills.html">Vendor Bills</a>
+
+<a href="payments.html">Payments</a>
+
+            <h4>FINANCE</h4>
+
+            <a href="accounting.html">Accounting</a>
+
+            <a href="budget.html">Budget</a>
+
+            <a href="reports.html">Reports</a>
+
+        </nav>
+
+    </aside>
+
+
+    <!-- MAIN CONTENT -->
+
+    <main class="main">
+
+        <!-- HEADER -->
+
+        <header class="header">
+
+            <div>
+                <span class="tag">
+                    SPRING BOOT HUB
+                </span>
+
+                <h1>Dashboard</h1>
+            </div>
+
+            <div class="profile">
+                <span>Admin User</span>
+                <button>Logout</button>
+            </div>
+
+        </header>
+
+
+        <!-- SUMMARY CARDS -->
+
+        <section class="cards">
+
+            <div class="card">
+                <h3>Total Silo Units</h3>
+                <p id="totalSilos">0</p>
+                <span>Monitored</span>
+            </div>
+
+            <div class="card">
+                <h3>Active Silo Units</h3>
+                <p id="activeSilos">0</p>
+                <span>Operational</span>
+            </div>
+
+            <div class="card">
+                <h3>Active Aeration Fans</h3>
+                <p>0</p>
+                <span>Running</span>
+            </div>
+
+            <div class="card warning">
+                <h3>Environmental Alerts</h3>
+                <p>0</p>
+                <span>Action Required</span>
+            </div>
+
+            <div class="card">
+                <h3>Co-op Customers</h3>
+                <p id="totalCustomers">0</p>
+                <span>Active</span>
+            </div>
+
+            <div class="card">
+                <h3>Pending Bills</h3>
+                <p>0</p>
+                <span>Due Soon</span>
+            </div>
+
+        </section>
+
+
+        <!-- ENVIRONMENT -->
+
+        <section class="panel">
+
+            <div class="section-title">
+                <h2>🌡 Environmental Monitoring</h2>
+                <span>LIVE TELEMETRY</span>
+            </div>
+
+            <div class="environment">
+
+                <div class="environment-card">
+
+                    <h3>Temperature</h3>
+
+                    <strong>28°C</strong>
+
+                    <p>Normal</p>
+
+                </div>
+
+
+                <div class="environment-card warning-box">
+
+                    <h3>Moisture / Humidity</h3>
+
+                    <strong>72%</strong>
+
+                    <p>Threshold: 65%</p>
+
+                    <span class="warning-text">
+                        AERATION REQUIRED
+                    </span>
+
+                </div>
+
+
+                <div class="environment-card">
+
+                    <h3>Aeration Status</h3>
+
+                    <strong class="blue">
+                        ACTIVE
+                    </strong>
+
+                    <p>Fan Status: RUNNING</p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- TELEMETRY -->
+
+        <section class="panel">
+
+            <div class="section-title">
+
+                <h2>Recent Telemetry Logs</h2>
+
+                <button onclick="loadTelemetry()">
+                    Refresh Data
+                </button>
+
+            </div>
+
+
+            <table>
+
+                <thead>
+
+                <tr>
+                    <th>Silo ID</th>
+                    <th>Temperature</th>
+                    <th>Moisture</th>
+                    <th>Status</th>
+                    <th>Date / Time</th>
+                </tr>
+
+                </thead>
+
+                <tbody id="telemetryTable">
+
+                </tbody>
+
+            </table>
+
+        </section>
+
+
+        <!-- FINANCIAL SUMMARY -->
+
+        <section class="bottom-grid">
+
+            <div class="panel">
+
+                <h2>Financial Summary</h2>
+
+                <div class="finance">
+
+                    <div>
+                        <span>Total Revenue</span>
+                        <strong id="revenue">
+                            ₹0
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>Total Expenses</span>
+                        <strong id="expenses">
+                            ₹0
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>Net Result</span>
+                        <strong id="netResult">
+                            ₹0
+                        </strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="panel">
+
+                <h2>System Alert</h2>
+
+                <div class="alert">
+
+                    <strong>
+                        HIGH MOISTURE DETECTED
+                    </strong>
+
+                    <p>
+                        Current: 72%
+                    </p>
+
+                    <p>
+                        Threshold: 65%
+                    </p>
+
+                    <b>
+                        Aeration Required
+                    </b>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <footer>
+
+            Autonomous Agricultural Grain Silo
+            Aeration & Quality Optimization Hub
+
+        </footer>
+
+    </main>
+
+</div>
+
+
+<script src="js/dashboard.js"></script>
+
+</body>
+
+</html>

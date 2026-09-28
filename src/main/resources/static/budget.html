@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Budget</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #f4f7f6;
+            color: #173f35;
+        }
+
+        header {
+            background: #125b4b;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+        }
+
+        input {
+            padding: 10px;
+            margin: 5px;
+        }
+
+        button {
+            padding: 10px 18px;
+            background: #125b4b;
+            color: white;
+            border: none;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #e4efec;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+
+    <h1>Budget Management</h1>
+
+    <a href="dashboard.html">
+        ← Back to Dashboard
+    </a>
+
+</header>
+
+<div class="container">
+
+    <div class="card">
+
+        <h2>Add Budget</h2>
+
+        <input id="facilityName" placeholder="Facility Name">
+
+        <input
+            id="plannedAmount"
+            type="number"
+            placeholder="Planned Amount"
+        >
+
+        <input
+            id="actualAmount"
+            type="number"
+            placeholder="Actual Amount"
+        >
+
+        <button onclick="addBudget()">
+            Add Budget
+        </button>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Budget Records</h2>
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>ID</th>
+                    <th>Facility</th>
+                    <th>Planned</th>
+                    <th>Actual</th>
+                    <th>Variance</th>
+                </tr>
+
+            </thead>
+
+            <tbody id="table"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+async function loadBudgets() {
+
+    const response =
+        await fetch("/api/reports/budget");
+
+    const budgets =
+        await response.json();
+
+    const table =
+        document.getElementById("table");
+
+    table.innerHTML = "";
+
+    budgets.forEach(budget => {
+
+        table.innerHTML += `
+            <tr>
+                <td>${budget.id}</td>
+                <td>${budget.facilityName}</td>
+                <td>₹${budget.plannedAmount}</td>
+                <td>₹${budget.actualAmount}</td>
+                <td>₹${budget.variance}</td>
+            </tr>
+        `;
+
+    });
+}
+
+async function addBudget() {
+
+    const budget = {
+
+        facilityName:
+            document.getElementById("facilityName").value,
+
+        plannedAmount:
+            Number(
+                document.getElementById("plannedAmount").value
+            ),
+
+        actualAmount:
+            Number(
+                document.getElementById("actualAmount").value
+            )
+    };
+
+    await fetch("/api/reports/budget", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify(budget)
+    });
+
+    alert("Budget added successfully!");
+
+    loadBudgets();
+}
+
+loadBudgets();
+
+</script>
+
+</body>
+</html>

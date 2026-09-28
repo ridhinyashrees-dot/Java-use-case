@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Reports</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #f4f7f6;
+            color: #173f35;
+        }
+
+        header {
+            background: #125b4b;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .cards {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            min-width: 200px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.1);
+        }
+
+        .value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #125b4b;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            margin-top: 25px;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+
+        th {
+            background: #e4efec;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+
+    <h1>Reports</h1>
+
+    <a href="dashboard.html">
+        ← Back to Dashboard
+    </a>
+
+</header>
+
+<div class="container">
+
+    <h2>Financial Summary</h2>
+
+    <div class="cards">
+
+        <div class="card">
+
+            <h3>Total Transactions</h3>
+
+            <div class="value" id="transactions">
+                0
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h3>Total Revenue</h3>
+
+            <div class="value" id="revenue">
+                ₹0
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h3>Total Expenses</h3>
+
+            <div class="value" id="expenses">
+                ₹0
+            </div>
+
+        </div>
+
+        <div class="card">
+
+            <h3>Net Result</h3>
+
+            <div class="value" id="net">
+                ₹0
+            </div>
+
+        </div>
+
+    </div>
+
+    <h2>Budget Report</h2>
+
+    <table>
+
+        <thead>
+
+            <tr>
+                <th>ID</th>
+                <th>Facility</th>
+                <th>Planned</th>
+                <th>Actual</th>
+                <th>Variance</th>
+            </tr>
+
+        </thead>
+
+        <tbody id="budgetTable"></tbody>
+
+    </table>
+
+</div>
+
+<script>
+
+async function loadReport() {
+
+    const response =
+        await fetch("/api/reports/dashboard");
+
+    const data =
+        await response.json();
+
+    document.getElementById("transactions")
+        .innerText = data.totalTransactions;
+
+    document.getElementById("revenue")
+        .innerText = "₹" + data.totalRevenue;
+
+    document.getElementById("expenses")
+        .innerText = "₹" + data.totalExpenses;
+
+    document.getElementById("net")
+        .innerText = "₹" + data.netResult;
+}
+
+async function loadBudgetReport() {
+
+    const response =
+        await fetch("/api/reports/budget-report");
+
+    const budgets =
+        await response.json();
+
+    const table =
+        document.getElementById("budgetTable");
+
+    table.innerHTML = "";
+
+    budgets.forEach(budget => {
+
+        table.innerHTML += `
+            <tr>
+                <td>${budget.id}</td>
+                <td>${budget.facilityName}</td>
+                <td>₹${budget.plannedAmount}</td>
+                <td>₹${budget.actualAmount}</td>
+                <td>₹${budget.variance}</td>
+            </tr>
+        `;
+
+    });
+}
+
+loadReport();
+
+loadBudgetReport();
+
+</script>
+
+</body>
+</html>

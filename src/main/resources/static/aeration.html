@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Aeration</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #f4f7f6;
+            margin: 0;
+            color: #173f35;
+        }
+
+        header {
+            background: #125b4b;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .container {
+            padding: 40px;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            max-width: 500px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.1);
+        }
+
+        input {
+            padding: 12px;
+            width: 200px;
+        }
+
+        button {
+            padding: 12px 20px;
+            background: #125b4b;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        #result {
+            margin-top: 25px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+
+    <h1>Aeration Check</h1>
+
+    <a href="dashboard.html">
+        ← Back to Dashboard
+    </a>
+
+</header>
+
+<div class="container">
+
+    <div class="card">
+
+        <h2>Check Humidity</h2>
+
+        <input
+            id="humidity"
+            type="number"
+            placeholder="Humidity %"
+        >
+
+        <button onclick="checkAeration()">
+            Check
+        </button>
+
+        <div id="result"></div>
+
+    </div>
+
+</div>
+
+<script>
+
+async function checkAeration() {
+
+    const humidity =
+        document.getElementById("humidity").value;
+
+    const response =
+        await fetch(
+            `/api/silos/aeration/check?humidity=${humidity}`
+        );
+
+    const result =
+        await response.text();
+
+    document.getElementById("result").innerText =
+        result;
+}
+
+</script>
+
+</body>
+</html>

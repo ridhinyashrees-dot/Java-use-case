@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Customers</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #f4f7f6;
+            color: #173f35;
+        }
+
+        header {
+            background: #125b4b;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+        }
+
+        input {
+            padding: 10px;
+            margin: 5px;
+        }
+
+        button {
+            padding: 10px 18px;
+            background: #125b4b;
+            color: white;
+            border: none;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #e4efec;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+
+    <h1>Customers</h1>
+
+    <a href="dashboard.html">
+        ← Back to Dashboard
+    </a>
+
+</header>
+
+<div class="container">
+
+    <div class="card">
+
+        <h2>Add Customer</h2>
+
+        <input id="name" placeholder="Name">
+        <input id="email" placeholder="Email">
+        <input id="phone" placeholder="Phone">
+
+        <button onclick="addCustomer()">
+            Add Customer
+        </button>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Customer List</h2>
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                </tr>
+
+            </thead>
+
+            <tbody id="customerTable"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+async function loadCustomers() {
+
+    const response =
+        await fetch("/api/business/customers");
+
+    const customers =
+        await response.json();
+
+    const table =
+        document.getElementById("customerTable");
+
+    table.innerHTML = "";
+
+    customers.forEach(customer => {
+
+        table.innerHTML += `
+            <tr>
+                <td>${customer.id}</td>
+                <td>${customer.name}</td>
+                <td>${customer.email}</td>
+                <td>${customer.phone}</td>
+            </tr>
+        `;
+
+    });
+}
+
+async function addCustomer() {
+
+    const customer = {
+
+        name: document.getElementById("name").value,
+
+        email: document.getElementById("email").value,
+
+        phone: document.getElementById("phone").value
+    };
+
+    await fetch("/api/business/customers", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify(customer)
+    });
+
+    alert("Customer added successfully!");
+
+    loadCustomers();
+}
+
+loadCustomers();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,317 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f7f7;
+    color: #173b33;
+}
+
+.layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+    width: 240px;
+    background: #145443;
+    color: white;
+    padding: 20px 15px;
+}
+
+.logo {
+    font-size: 22px;
+    font-weight: bold;
+    margin-bottom: 30px;
+}
+
+.sidebar nav a {
+    display: block;
+    color: white;
+    text-decoration: none;
+    padding: 11px;
+    border-radius: 8px;
+    margin-bottom: 5px;
+}
+
+.sidebar nav a:hover,
+.sidebar nav a.active {
+    background: #397563;
+}
+
+.sidebar h4 {
+    margin: 20px 5px 8px;
+    font-size: 12px;
+    color: #b8d9ce;
+}
+
+
+/* MAIN */
+
+.main {
+    flex: 1;
+    padding: 20px 30px;
+}
+
+.header {
+    background: white;
+    padding: 15px 20px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.header h1 {
+    display: inline-block;
+    margin-left: 15px;
+}
+
+.tag {
+    background: #e4f2ec;
+    color: #176348;
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.profile {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
+
+.profile button {
+    padding: 8px 15px;
+    border: 1px solid #ddd;
+    background: white;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+
+/* SUMMARY CARDS */
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.card {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    border-left: 4px solid #176348;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.card h3 {
+    font-size: 14px;
+    color: #657d75;
+    margin-bottom: 15px;
+}
+
+.card p {
+    font-size: 30px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.card span {
+    color: #198754;
+    font-size: 13px;
+}
+
+.card.warning {
+    border-left-color: #ef7d00;
+}
+
+.card.warning span {
+    color: #ef7d00;
+}
+
+
+/* PANELS */
+
+.panel {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+.section-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.section-title button {
+    padding: 8px 14px;
+    border: 1px solid #ddd;
+    background: white;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+
+/* ENVIRONMENT */
+
+.environment {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+}
+
+.environment-card {
+    border: 1px solid #e0e5e5;
+    padding: 25px;
+    border-radius: 10px;
+}
+
+.environment-card h3 {
+    color: #5e746d;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+}
+
+.environment-card strong {
+    display: block;
+    font-size: 38px;
+    margin-bottom: 10px;
+}
+
+.environment-card p {
+    color: #6d7c78;
+}
+
+.warning-box {
+    background: #fff5e8;
+    border-color: #ffd39b;
+}
+
+.warning-text {
+    display: inline-block;
+    margin-top: 12px;
+    color: #ec7600;
+    font-weight: bold;
+}
+
+.blue {
+    color: #177dcc;
+}
+
+
+/* TABLE */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,
+td {
+    padding: 14px;
+    text-align: left;
+    border-bottom: 1px solid #e7eceb;
+}
+
+th {
+    background: #f7f9f9;
+    color: #5d726b;
+}
+
+
+/* BOTTOM GRID */
+
+.bottom-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+}
+
+.finance {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.finance div {
+    background: #f6f8f8;
+    padding: 18px;
+    border-radius: 8px;
+}
+
+.finance span {
+    display: block;
+    margin-bottom: 10px;
+    color: #657d75;
+}
+
+.finance strong {
+    font-size: 24px;
+    color: #158050;
+}
+
+.alert {
+    background: #fff4df;
+    padding: 18px;
+    border-left: 4px solid #ef7d00;
+    border-radius: 8px;
+}
+
+.alert p {
+    margin: 8px 0;
+}
+
+
+/* FOOTER */
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #71817c;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+
+    .cards {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .sidebar {
+        width: 200px;
+    }
+}
+
+@media (max-width: 800px) {
+
+    .layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+    }
+
+    .cards,
+    .environment,
+    .bottom-grid {
+        grid-template-columns: 1fr;
+    }
+}

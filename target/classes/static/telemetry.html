@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Telemetry</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            margin: 0;
+            background: #f4f7f6;
+            color: #173f35;
+        }
+
+        header {
+            background: #125b4b;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .container {
+            padding: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            padding: 10px;
+            margin-right: 10px;
+        }
+
+        button {
+            padding: 10px 18px;
+            background: #125b4b;
+            color: white;
+            border: none;
+            border-radius: 5px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #e4efec;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Telemetry</h1>
+    <a href="dashboard.html">← Back to Dashboard</a>
+</header>
+
+<div class="container">
+
+    <div class="card">
+
+        <h2>Add Telemetry</h2>
+
+        <input id="siloId" type="number" placeholder="Silo ID">
+        <input id="temperature" type="number" placeholder="Temperature">
+        <input id="humidity" type="number" placeholder="Humidity">
+
+        <button onclick="addTelemetry()">Add Telemetry</button>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Telemetry Records</h2>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Silo ID</th>
+                    <th>Temperature</th>
+                    <th>Humidity</th>
+                    <th>Status</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+
+            <tbody id="telemetryTable"></tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+<script>
+
+async function addTelemetry() {
+
+    const telemetry = {
+
+        siloId: Number(document.getElementById("siloId").value),
+
+        temperature:
+            Number(document.getElementById("temperature").value),
+
+        humidity:
+            Number(document.getElementById("humidity").value)
+    };
+
+    await fetch("/api/silos/telemetry", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify(telemetry)
+    });
+
+    alert("Telemetry added successfully!");
+
+    loadTelemetry();
+}
+
+async function loadTelemetry() {
+
+    const siloResponse =
+        await fetch("/api/silos/units");
+
+    const silos =
+        await siloResponse.json();
+
+    const table =
+        document.getElementById("telemetryTable");
+
+    table.innerHTML = "";
+
+    for (const silo of silos) {
+
+        const response =
+            await fetch(`/api/silos/telemetry/${silo.id}`);
+
+        const records =
+            await response.json();
+
+        records.forEach(record => {
+
+            table.innerHTML += `
+                <tr>
+                    <td>${record.siloId}</td>
+                    <td>${record.temperature ?? "-" }°C</td>
+                    <td>${record.humidity ?? "-" }%</td>
+                    <td>${record.status ?? "-"}</td>
+                    <td>${record.timestamp ?? "-"}</td>
+                </tr>
+            `;
+
+        });
+    }
+}
+
+loadTelemetry();
+
+</script>
+
+</body>
+</html>
