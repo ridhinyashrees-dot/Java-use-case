@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reports · GridSilo</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="js/app.js"></script>
+<script src="js/charts.js"></script>
+<script>
+const root = GS.page("reports", "Reports", "Financial summary built from your live data");
+root.innerHTML = '<div class="loading">Loading reports...</div>';
+
+async function load() {
+  try {
+    const [d, budgets, tx] = await Promise.all([
+      GS.api("/api/reports/dashboard"), GS.api("/api/reports/budget-report"), GS.api("/api/business/transactions")]);
+    render(d, budgets, tx);
+  } catch (e) {
+    root.innerHTML = '<div class="card"><div class="empty"><b>Could not load reports</b>' + GS.esc(e.message) + '</div></div>';
+  }
+}
+
+function render(d, budgets, tx) {
+  const margin = d.totalRevenue ? (d.netResult / d.totalRevenue) * 100 : 0;
+  root.innerHTML =
+    '<div class="page-actions"><button class="btn" id="csv">' + GS.icon("download") + ' Export transactions (CSV)</button>' +
+    '<button class="btn secondary" onclick="window.print()">' + GS.icon("print") + ' Print report</button></div>' +
+    '<div class="grid stats">' + [
+      { label: "Transactions", value: d.totalTransactions, icon: "receipt", tone: "blue" },
+      { label: "Revenue", value: GS.money(d.totalRevenue), icon: "trend" },
+      { label: "Expenses", value: GS.money(d.totalExpenses), icon: "cart", tone: "amber" },
+      { label: "Net result", value: GS.money(d.netResult), sub: margin.toFixed(1) + "% margin", icon: "wallet", negative: d.netResult < 0 }
+    ].map(GS.statCard).join("") + '</div>' +
+    '<div class="grid wide-left">' +
+      '<div class="card"><div class="card-head"><h2>Revenue vs expenses</h2><small>Last 6 months</small></div><div class="card-body"><div class="chart" id="monthly"></div></div></div>' +
+      '<div class="card"><div class="card-head"><h2>Profit &amp; loss</h2></div><div class="table-wrap"><table><tbody>' +
+        '<tr><td>Revenue (sales orders)</td><td class="num">' + GS.money(d.totalRevenue) + '</td></tr>' +
+        '<tr><td>Expenses (purchase orders)</td><td class="num">- ' + GS.money(d.totalExpenses) + '</td></tr>' +
+        '<tr><td><b>Net result</b></td><td class="num"><b class="' + (d.netResult < 0 ? "neg" : "pos") + '">' + GS.money(d.netResult) + '</b></td></tr>' +
+        '<tr><td>Receivables (unpaid invoices)</td><td class="num">' + GS.money(d.receivables) + '</td></tr>' +
+        '<tr><td>Payables (unpaid bills)</td><td class="num">' + GS.money(d.payables) + '</td></tr>' +
+        '<tr><td>Cash received</td><td class="num">' + GS.money(d.cashIn) + '</td></tr>' +
+        '<tr><td>Cash paid</td><td class="num">' + GS.money(d.cashOut) + '</td></tr>' +
+        '<tr><td>Ledger credits / debits</td><td class="num">' + GS.money(d.accountingCredits) + ' / ' + GS.money(d.accountingDebits) + '</td></tr>' +
+      '</tbody></table></div></div>' +
+    '</div>' +
+    '<div class="grid two">' +
+      '<div class="card"><div class="card-head"><h2>Activity by record type</h2></div><div class="card-body"><div class="chart" id="types"></div></div></div>' +
+      '<div class="card"><div class="card-head"><h2>Budget report</h2><a href="budget.html">Manage budgets</a></div><div class="table-wrap" id="budgets"></div></div>' +
+    '</div>' +
+    '<p class="note">Revenue counts sales orders and expenses count purchase orders. Invoices and bills show what is still owed; payments show cash actually moved.</p>';
+
+  Charts.bar(document.getElementById("monthly"), {
+    labels: d.monthly.map(m => new Date(m.month + "-01T00:00:00").toLocaleDateString("en-GB", { month: "short" })), format: GS.money,
+    series: [{ name: "Revenue", values: d.monthly.map(m => m.revenue), color: "#166534" }, { name: "Expenses", values: d.monthly.map(m => m.expenses), color: "#c2761b" }]
+  });
+
+  const palette = ["#166534", "#c2761b", "#1d6fa5", "#7aa874", "#8c5a9e", "#b42318"];
+  Charts.donut(document.getElementById("types"), {
+    items: d.byType.map((t, i) => ({ label: GS.TYPE_LABELS[t.type] || t.type, value: t.total, color: palette[i % palette.length] })),
+    format: GS.money
+  });
+
+  document.getElementById("budgets").innerHTML = budgets.length ? '<table><thead><tr><th>Facility</th><th class="num">Planned</th><th class="num">Actual</th><th class="num">Variance</th></tr></thead><tbody>' +
+    budgets.map(b => '<tr><td><b>' + GS.esc(b.facilityName) + '</b></td><td class="num">' + GS.money(b.plannedAmount) + '</td><td class="num">' + GS.money(b.actualAmount) +
+      '</td><td class="num"><span class="' + (b.variance < 0 ? "neg" : "pos") + '">' + (b.variance < 0 ? "-" : "") + GS.money(Math.abs(b.variance)) + '</span></td></tr>').join("") + '</tbody></table>'
+    : '<div class="empty">No budgets yet</div>';
+
+  document.getElementById("csv").onclick = () => GS.downloadCSV("gridsilo-transactions.csv",
+    ["ID", "Date", "Type", "Party", "Description", "Amount", "Status"],
+    tx.slice().sort((a, b) => a.id - b.id).map(t => [t.id, t.date, GS.TYPE_LABELS[t.type] || t.type, t.partyName, t.description, t.amount, t.status]));
+}
+load();
+</script>
+</body>
+</html>

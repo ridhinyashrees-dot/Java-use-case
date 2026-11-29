@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · GridSilo</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="js/app.js"></script>
+<script src="js/charts.js"></script>
+<script>
+const root = GS.page("dashboard", "Dashboard", "Live overview of your silos, sales and finances");
+root.innerHTML = '<div class="loading">Loading dashboard...</div>';
+
+async function load() {
+  try {
+    const [d, silos, latest] = await Promise.all([
+      GS.api("/api/reports/dashboard"),
+      GS.api("/api/silos/units"),
+      GS.api("/api/silos/telemetry/latest")
+    ]);
+    render(d, silos, latest);
+  } catch (e) {
+    root.innerHTML = '<div class="card"><div class="empty"><b>Could not load the dashboard</b>' + GS.esc(e.message) +
+      '<br><br><button class="btn" onclick="location.reload()">Try again</button></div></div>';
+  }
+}
+
+function render(d, silos, latest) {
+  const byId = {}; latest.forEach(t => byId[t.siloId] = t);
+  const stats = [
+    { label: "Total silos", value: d.totalSilos, sub: d.activeSilos + " active", icon: "silo" },
+    { label: "Total capacity", value: GS.num(d.totalCapacity) + " t", sub: "Across all silos", icon: "package", tone: "blue" },
+    { label: "Aeration alerts", value: d.aerationAlerts, sub: d.aerationAlerts ? "Silos need aeration" : "All silos normal", icon: "aeration", tone: d.aerationAlerts ? "amber" : "" },
+    { label: "Customers / Vendors", value: d.customers + " / " + d.vendors, sub: "Registered partners", icon: "users", tone: "blue" },
+    { label: "Revenue", value: GS.money(d.totalRevenue), sub: "From sales orders", icon: "trend" },
+    { label: "Expenses", value: GS.money(d.totalExpenses), sub: "From purchase orders", icon: "cart", tone: "amber" },
+    { label: "Net result", value: GS.money(d.netResult), sub: d.netResult >= 0 ? "Profit" : "Loss", icon: "wallet", negative: d.netResult < 0 },
+    { label: "Receivables / Payables", value: GS.money(d.receivables), sub: GS.money(d.payables) + " payable", icon: "invoice", tone: "red" }
+  ];
+
+  const alerts = latest.filter(t => t.status === "AERATION REQUIRED");
+  const nameOf = id => (silos.find(s => s.id === id) || {}).siloName || ("Silo #" + id);
+
+  root.innerHTML =
+    '<div class="grid stats">' + stats.map(GS.statCard).join("") + '</div>' +
+    '<div class="grid wide-left">' +
+      '<div class="card"><div class="card-head"><h2>Revenue vs expenses</h2><small>Last 6 months</small></div><div class="card-body"><div class="chart" id="monthChart"></div></div></div>' +
+      '<div class="card"><div class="card-head"><h2>Silo status</h2><small>By operating state</small></div><div class="card-body"><div class="chart" id="statusChart"></div></div></div>' +
+    '</div>' +
+    '<div class="grid wide-left">' +
+      '<div class="card"><div class="card-head"><h2>Silo conditions</h2><a href="silos.html">Manage silos</a></div><div class="table-wrap" id="siloTable"></div></div>' +
+      '<div class="card"><div class="card-head"><h2>Aeration alerts</h2><a href="aeration.html">Open aeration</a></div><div class="card-body" id="alerts"></div></div>' +
+    '</div>' +
+    '<div class="card"><div class="card-head"><h2>Recent transactions</h2><a href="reports.html">View reports</a></div><div class="table-wrap" id="recent"></div></div>';
+
+  const months = d.monthly.map(m => new Date(m.month + "-01T00:00:00").toLocaleDateString("en-GB", { month: "short" }));
+  Charts.bar(document.getElementById("monthChart"), {
+    labels: months, format: GS.money,
+    series: [{ name: "Revenue", values: d.monthly.map(m => m.revenue), color: "#166534" },
+             { name: "Expenses", values: d.monthly.map(m => m.expenses), color: "#c2761b" }]
+  });
+
+  const counts = {};
+  silos.forEach(s => { const k = String(s.status || "UNKNOWN").toUpperCase(); counts[k] = (counts[k] || 0) + 1; });
+  const tone = { ACTIVE: "#166534", MAINTENANCE: "#c2761b", INACTIVE: "#9aa8a0" };
+  Charts.donut(document.getElementById("statusChart"), {
+    items: Object.keys(counts).map(k => ({ label: k.charAt(0) + k.slice(1).toLowerCase(), value: counts[k], color: tone[k] || "#1d6fa5" })),
+    center: silos.length, centerLabel: "silos"
+  });
+
+  const st = document.getElementById("siloTable");
+  st.innerHTML = silos.length ? '<table><thead><tr><th>Silo</th><th>Humidity</th><th>Temp</th><th>Condition</th></tr></thead><tbody>' +
+    silos.map(s => { const t = byId[s.id];
+      const h = t ? t.humidity : null;
+      return '<tr><td><b>' + GS.esc(s.siloName) + '</b><span class="sub">' + GS.esc(s.location) + '</span></td>' +
+        '<td>' + (t ? '<div style="display:flex;gap:8px;align-items:center"><div class="bar ' + (h > 65 ? "warn" : "") + '"><i style="width:' + Math.min(h, 100) + '%"></i></div>' + h + '%</div>' : "-") + '</td>' +
+        '<td>' + (t ? t.temperature + "°C" : "-") + '</td><td>' + (t ? GS.badge(t.status) : '<span class="badge mute">No data</span>') + '</td></tr>'; }).join("") + '</tbody></table>'
+    : '<div class="empty"><b>No silos yet</b><a href="silos.html">Add your first silo</a></div>';
+
+  document.getElementById("alerts").innerHTML = alerts.length ? '<ul class="alert-list">' + alerts.map(t =>
+    '<li><span class="dot warn"></span><div><b>' + GS.esc(nameOf(t.siloId)) + '</b><span class="note" style="display:block">Humidity ' + t.humidity + '% · ' + GS.fmtDateTime(t.timestamp) + '</span></div></li>').join("") + '</ul>'
+    : '<div class="empty"><b>All clear</b>No silo currently needs aeration.</div>';
+
+  const rc = document.getElementById("recent");
+  rc.innerHTML = d.recentTransactions.length ? '<table><thead><tr><th>Date</th><th>Type</th><th>Party</th><th>Description</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>' +
+    d.recentTransactions.map(t => '<tr><td>' + GS.fmtDate(t.date) + '</td><td>' + GS.esc(GS.TYPE_LABELS[t.type] || t.type) + '</td><td><b>' + GS.esc(t.partyName) + '</b></td><td>' + GS.esc(t.description || "-") +
+      '</td><td class="num"><b>' + GS.money(t.amount) + '</b></td><td>' + GS.badge(t.status) + '</td></tr>').join("") + '</tbody></table>'
+    : '<div class="empty"><b>No transactions yet</b>Create a sales order to get started.</div>';
+}
+load();
+</script>
+</body>
+</html>

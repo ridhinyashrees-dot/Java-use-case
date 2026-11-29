@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payments · GridSilo</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="js/app.js"></script>
+<script src="js/trade.js"></script>
+<script>
+GS.tradePage({
+  key: "payments", title: "Payments", subtitle: "Money received from customers and paid to vendors",
+  types: ["CUSTOMER_PAYMENT", "VENDOR_PAYMENT"],
+  singular: "Payment", addLabel: "Record payment", partyLabel: "Party (customer or vendor)", partyApi: null,
+  statuses: ["COMPLETED", "PENDING", "CANCELLED"],
+  stats: (rows, sum) => {
+    const ok = r => r.status !== "CANCELLED";
+    const inn = sum(rows, r => r.type === "CUSTOMER_PAYMENT" && ok(r)), out = sum(rows, r => r.type === "VENDOR_PAYMENT" && ok(r));
+    return [
+      { label: "Received", value: GS.money(inn), sub: "From customers", icon: "trend" },
+      { label: "Paid out", value: GS.money(out), sub: "To vendors", icon: "card", tone: "amber" },
+      { label: "Net cash", value: GS.money(inn - out), icon: "wallet", negative: inn - out < 0 },
+      { label: "Payments", value: rows.length, icon: "receipt", tone: "blue" }
+    ];
+  }
+});
+</script>
+</body>
+</html>

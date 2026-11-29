@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bills · GridSilo</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="js/app.js"></script>
+<script src="js/trade.js"></script>
+<script>
+GS.tradePage({
+  key: "vendor-bills", title: "Vendor Bills", subtitle: "Money you owe your vendors", types: ["VENDOR_BILL"],
+  singular: "Bill", addLabel: "New bill", partyLabel: "Vendor", partyApi: "vendors", markPaid: true,
+  statuses: ["PENDING", "PAID", "OVERDUE"],
+  stats: (rows, sum) => [
+    { label: "Total billed", value: GS.money(sum(rows)), icon: "receipt" },
+    { label: "Outstanding", value: GS.money(sum(rows, r => r.status !== "PAID")), sub: "Not yet paid", icon: "alert", tone: "amber" },
+    { label: "Paid", value: GS.money(sum(rows, r => r.status === "PAID")), icon: "check" },
+    { label: "Overdue", value: rows.filter(r => r.status === "OVERDUE").length, icon: "alert", tone: "red" }
+  ]
+});
+</script>
+</body>
+</html>

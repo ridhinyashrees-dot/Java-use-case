@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silo Management · GridSilo</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="js/app.js"></script>
+<script>
+const root = GS.page("silos", "Silo Management", "Add, monitor and maintain your grain silos");
+GS.crud({
+  root, endpoint: "/api/silos/units", singular: "Silo", addLabel: "Add silo",
+  describe: r => r.siloName,
+  sort: (a, b) => a.id - b.id,
+  filterBy: { key: "status", label: "All statuses", options: ["ACTIVE", "INACTIVE", "MAINTENANCE"] },
+  load: async () => {
+    const [rows, latest] = await Promise.all([GS.api("/api/silos/units"), GS.api("/api/silos/telemetry/latest")]);
+    const map = {}; latest.forEach(t => map[t.siloId] = t);
+    return { rows, ctx: { latest: map } };
+  },
+  fields: [
+    { name: "siloName", label: "Silo name", required: true, full: true, placeholder: "e.g. Silo A1" },
+    { name: "location", label: "Location", required: true, full: true },
+    { name: "capacity", label: "Capacity (tons)", type: "number", required: true, min: 1, step: "any" },
+    { name: "status", label: "Status", type: "select", options: ["ACTIVE", "INACTIVE", "MAINTENANCE"], default: "ACTIVE" }
+  ],
+  columns: [
+    { label: "ID", render: r => "#" + r.id },
+    { label: "Silo", render: r => "<b>" + GS.esc(r.siloName) + "</b><span class='sub'>" + GS.esc(r.location) + "</span>" },
+    { label: "Capacity", num: true, render: r => GS.num(r.capacity) + " t" },
+    { label: "Status", render: r => GS.badge(r.status) },
+    { label: "Humidity", render: (r, c) => { const t = c.latest[r.id]; return t ? "<div style='display:flex;gap:8px;align-items:center'><div class='bar " + (t.humidity > 65 ? "warn" : "") + "'><i style='width:" + Math.min(t.humidity, 100) + "%'></i></div>" + t.humidity + "%</div>" : "-"; } },
+    { label: "Temp", render: (r, c) => { const t = c.latest[r.id]; return t ? t.temperature + "°C" : "-"; } },
+    { label: "Condition", render: (r, c) => { const t = c.latest[r.id]; return t ? GS.badge(t.status) : "<span class='badge mute'>No data</span>"; } }
+  ],
+  stats: (rows, c) => [
+    { label: "Total silos", value: rows.length, icon: "silo" },
+    { label: "Active", value: rows.filter(r => String(r.status).toUpperCase() === "ACTIVE").length, icon: "check" },
+    { label: "Total capacity", value: GS.num(rows.reduce((a, r) => a + (r.capacity || 0), 0)) + " t", icon: "package", tone: "blue" },
+    { label: "Need aeration", value: rows.filter(r => c.latest[r.id] && c.latest[r.id].status === "AERATION REQUIRED").length, icon: "aeration", tone: "amber" }
+  ]
+});
+</script>
+</body>
+</html>

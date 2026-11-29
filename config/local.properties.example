@@ -1,0 +1,5 @@
+# Copy this file to "local.properties" (same folder) and fill in your MySQL login.
+# run.ps1 creates local.properties for you automatically on first run.
+# local.properties stays on your computer only - never share it.
+spring.datasource.username=root
+spring.datasource.password=YOUR_MYSQL_PASSWORD

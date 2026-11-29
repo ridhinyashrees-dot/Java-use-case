@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purchase Orders · GridSilo</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="js/app.js"></script>
+<script src="js/trade.js"></script>
+<script>
+GS.tradePage({
+  key: "purchase-orders", title: "Purchase Orders", subtitle: "Goods and services bought from vendors", types: ["PURCHASE"],
+  singular: "Purchase order", addLabel: "New purchase order", partyLabel: "Vendor", partyApi: "vendors",
+  statuses: ["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"],
+  stats: (rows, sum) => [
+    { label: "Total purchases", value: GS.money(sum(rows, r => r.status !== "CANCELLED")), sub: "Excluding cancelled", icon: "package", tone: "amber" },
+    { label: "Orders", value: rows.length, icon: "cart", tone: "blue" },
+    { label: "Pending", value: rows.filter(r => r.status === "PENDING").length, sub: GS.money(sum(rows, r => r.status === "PENDING")), icon: "alert", tone: "amber" },
+    { label: "Completed", value: rows.filter(r => r.status === "COMPLETED").length, icon: "check" }
+  ]
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+target/
+.tools/
+config/local.properties
+.vscode/
+*.log

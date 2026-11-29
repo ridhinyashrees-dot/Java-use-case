@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customers · GridSilo</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="js/app.js"></script>
+<script>
+const root = GS.page("customers", "Customers", "People and companies you sell grain to");
+GS.crud({
+  root, endpoint: "/api/business/customers", singular: "Customer", addLabel: "Add customer",
+  describe: r => r.name, sort: (a, b) => a.id - b.id,
+  fields: [
+    { name: "name", label: "Customer name", required: true, full: true },
+    { name: "email", label: "Email", type: "email" },
+    { name: "phone", label: "Phone" }
+  ],
+  columns: [
+    { label: "ID", render: r => "#" + r.id },
+    { label: "Name", render: r => "<b>" + GS.esc(r.name) + "</b>" },
+    { label: "Email", render: r => r.email ? "<a href='mailto:" + GS.esc(r.email) + "'>" + GS.esc(r.email) + "</a>" : "-" },
+    { label: "Phone", render: r => GS.esc(r.phone || "-") }
+  ],
+  stats: rows => [
+    { label: "Total customers", value: rows.length, icon: "users" },
+    { label: "With email", value: rows.filter(r => r.email).length, icon: "invoice", tone: "blue" },
+    { label: "With phone", value: rows.filter(r => r.phone).length, icon: "card", tone: "blue" }
+  ]
+});
+</script>
+</body>
+</html>

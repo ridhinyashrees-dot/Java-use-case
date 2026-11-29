@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aeration · GridSilo</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="js/app.js"></script>
+<script>
+const root = GS.page("aeration", "Aeration Control", "Humidity checks and aeration status for every silo");
+root.innerHTML =
+  '<div class="grid stats" id="stats"></div>' +
+  '<div class="grid wide-left">' +
+    '<div class="card"><div class="card-head"><h2>Silo aeration status</h2><button class="btn secondary small" id="refresh">Refresh</button></div><div class="table-wrap" id="table"><div class="loading">Loading...</div></div></div>' +
+    '<div class="card"><div class="card-head"><h2>Humidity check</h2></div><div class="card-body">' +
+      '<p class="note" style="margin-top:0">Aeration is required when humidity is above <b>65%</b>. Enter a reading to test it.</p>' +
+      '<form id="checkForm" class="inline-form"><div class="field"><label for="hum">Humidity (%)</label><input id="hum" type="number" step="0.1" min="0" max="100" placeholder="e.g. 70" required></div>' +
+      '<button class="btn" type="submit">Check</button></form><div id="result"></div></div></div>' +
+  '</div>';
+
+async function load() {
+  try {
+    const [silos, latest] = await Promise.all([GS.api("/api/silos/units"), GS.api("/api/silos/telemetry/latest")]);
+    const map = {}; latest.forEach(t => map[t.siloId] = t);
+    const alerts = silos.filter(s => map[s.id] && map[s.id].status === "AERATION REQUIRED").length;
+    const normal = silos.filter(s => map[s.id] && map[s.id].status !== "AERATION REQUIRED").length;
+    document.getElementById("stats").innerHTML = [
+      { label: "Need aeration", value: alerts, icon: "aeration", tone: alerts ? "amber" : "" },
+      { label: "Normal", value: normal, icon: "check" },
+      { label: "No readings", value: silos.length - alerts - normal, icon: "telemetry", tone: "blue" },
+      { label: "Humidity threshold", value: "65 %", icon: "thermo", tone: "blue" }
+    ].map(GS.statCard).join("");
+
+    const sorted = silos.slice().sort((a, b) => (map[b.id] && map[b.id].status === "AERATION REQUIRED") - (map[a.id] && map[a.id].status === "AERATION REQUIRED"));
+    document.getElementById("table").innerHTML = silos.length ? '<table><thead><tr><th>Silo</th><th>Humidity</th><th>Temp</th><th>Last reading</th><th>Status</th></tr></thead><tbody>' +
+      sorted.map(s => { const t = map[s.id];
+        return '<tr><td><b>' + GS.esc(s.siloName) + '</b><span class="sub">' + GS.esc(s.location) + '</span></td>' +
+          '<td>' + (t ? '<div style="display:flex;gap:8px;align-items:center"><div class="bar ' + (t.humidity > 65 ? "warn" : "") + '"><i style="width:' + Math.min(t.humidity, 100) + '%"></i></div>' + t.humidity + '%</div>' : "-") + '</td>' +
+          '<td>' + (t ? t.temperature + " °C" : "-") + '</td><td>' + (t ? GS.fmtDateTime(t.timestamp) : "-") + '</td>' +
+          '<td>' + (t ? GS.badge(t.status) : '<a href="telemetry.html">Record a reading</a>') + '</td></tr>'; }).join("") + '</tbody></table>'
+      : '<div class="empty"><b>No silos yet</b><a href="silos.html">Add a silo</a></div>';
+  } catch (e) {
+    document.getElementById("table").innerHTML = '<div class="empty"><b>Could not load data</b>' + GS.esc(e.message) + '</div>';
+  }
+}
+document.getElementById("refresh").onclick = load;
+
+document.getElementById("checkForm").onsubmit = async e => {
+  e.preventDefault();
+  const v = document.getElementById("hum").value;
+  const box = document.getElementById("result");
+  try {
+    const r = String(await GS.api("/api/silos/aeration/check?humidity=" + encodeURIComponent(v))).trim();
+    const need = r === "AERATION REQUIRED";
+    box.innerHTML = '<div class="result-box ' + (need ? "alert" : "ok") + '">' + (need ? "Aeration required" : "Normal - no aeration needed") +
+      '<small>' + (need ? "Humidity of " + v + "% is above the 65% limit. Start aeration to prevent spoilage." : "Humidity of " + v + "% is within the safe range.") + '</small></div>';
+  } catch (err) { GS.toast(err.message, "error"); }
+};
+load();
+</script>
+</body>
+</html>

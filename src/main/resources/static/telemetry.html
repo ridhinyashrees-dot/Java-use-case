@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telemetry · GridSilo</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="js/app.js"></script>
+<script src="js/charts.js"></script>
+<script>
+const root = GS.page("telemetry", "Telemetry", "Temperature and humidity readings from your silos");
+let selected = "";
+let allRows = [], silos = [];
+
+const ctl = GS.crud({
+  root, endpoint: "/api/silos/telemetry", singular: "Reading", addLabel: "Record reading", canEdit: false, top: true,
+  describe: r => "this reading",
+  sort: (a, b) => (GS.parseDate(b.timestamp) || 0) - (GS.parseDate(a.timestamp) || 0) || b.id - a.id,
+  filterBy: { key: "status", label: "All conditions", options: ["NORMAL", "AERATION REQUIRED"] },
+  load: async () => {
+    const [rows, units] = await Promise.all([GS.api("/api/silos/telemetry"), GS.api("/api/silos/units")]);
+    return { rows, ctx: { silos: units } };
+  },
+  fields: ctx => [
+    { name: "siloId", label: "Silo", type: "select", required: true, full: true,
+      options: ctx.silos.length ? ctx.silos.map(s => ({ value: s.id, label: s.siloName + " (" + s.location + ")" })) : [{ value: "", label: "No silos - add one first" }] },
+    { name: "temperature", label: "Temperature (°C)", type: "number", required: true, step: "0.1" },
+    { name: "humidity", label: "Humidity (%)", type: "number", required: true, step: "0.1", min: 0, max: 100 }
+  ],
+  toBody: b => { b.siloId = Number(b.siloId); },
+  columns: [
+    { label: "Time", render: r => GS.fmtDateTime(r.timestamp) },
+    { label: "Silo", render: (r, c) => { const s = c.silos.find(x => x.id === r.siloId); return "<b>" + GS.esc(s ? s.siloName : "Silo #" + r.siloId) + "</b>"; } },
+    { label: "Temperature", num: true, render: r => r.temperature + " °C" },
+    { label: "Humidity", num: true, render: r => r.humidity + " %" },
+    { label: "Condition", render: r => GS.badge(r.status) }
+  ],
+  stats: (rows, c) => {
+    const avg = k => rows.length ? rows.reduce((a, r) => a + (r[k] || 0), 0) / rows.length : 0;
+    return [
+      { label: "Readings loaded", value: rows.length, sub: "Most recent 200", icon: "telemetry" },
+      { label: "Avg temperature", value: GS.num(avg("temperature"), 1) + " °C", icon: "thermo", tone: "amber" },
+      { label: "Avg humidity", value: GS.num(avg("humidity"), 1) + " %", icon: "aeration", tone: "blue" },
+      { label: "Aeration readings", value: rows.filter(r => r.status === "AERATION REQUIRED").length, icon: "alert", tone: "red" }
+    ];
+  },
+  onLoad: (rows, ctx) => { allRows = rows; silos = ctx.silos; drawTop(); }
+});
+
+function drawTop() {
+  const top = ctl.topEl();
+  if (!top.dataset.ready) {
+    top.dataset.ready = "1";
+    top.innerHTML = '<div class="card" style="margin-bottom:18px"><div class="card-head"><h2>Trend</h2>' +
+      '<select id="trendSilo" style="width:auto;min-width:200px" aria-label="Silo"></select></div>' +
+      '<div class="card-body"><div class="chart" id="trend"></div></div></div>';
+    top.querySelector("#trendSilo").onchange = e => { selected = e.target.value; drawTop(); };
+  }
+  const sel = top.querySelector("#trendSilo");
+  sel.innerHTML = silos.map(s => '<option value="' + s.id + '"' + (String(s.id) === String(selected) ? " selected" : "") + ">" + GS.esc(s.siloName) + "</option>").join("");
+  if (!selected && silos.length) { selected = String(silos[0].id); sel.value = selected; }
+  const host = top.querySelector("#trend");
+  const data = allRows.filter(r => String(r.siloId) === String(selected))
+    .sort((a, b) => (GS.parseDate(a.timestamp) || 0) - (GS.parseDate(b.timestamp) || 0)).slice(-20);
+  if (!data.length) { host.innerHTML = '<div class="empty"><b>No readings for this silo</b>Use "Record reading" to add one.</div>'; return; }
+  Charts.line(host, {
+    labels: data.map(r => { const d = GS.parseDate(r.timestamp); return d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" }) + " " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); }),
+    series: [{ name: "Humidity (%)", values: data.map(r => r.humidity), color: "#1d6fa5" }, { name: "Temperature (°C)", values: data.map(r => r.temperature), color: "#c2761b" }]
+  });
+}
+</script>
+</body>
+</html>

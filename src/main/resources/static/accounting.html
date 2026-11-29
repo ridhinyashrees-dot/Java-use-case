@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accounting · GridSilo</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="js/app.js"></script>
+<script>
+const root = GS.page("accounting", "Accounting", "Ledger of credits and debits");
+GS.crud({
+  root, endpoint: "/api/reports/accounting", singular: "Entry", addLabel: "Add entry",
+  describe: r => "entry #" + r.id,
+  sort: (a, b) => (GS.parseDate(b.date) || 0) - (GS.parseDate(a.date) || 0) || b.id - a.id,
+  filterBy: { key: "transactionType", label: "All entries", options: ["CREDIT", "DEBIT"] },
+  fields: [
+    { name: "accountType", label: "Account type", required: true, list: ["Income", "Expense", "Asset", "Liability", "Equity"] },
+    { name: "transactionType", label: "Entry type", type: "select", options: ["CREDIT", "DEBIT"], default: "CREDIT" },
+    { name: "description", label: "Description", full: true },
+    { name: "amount", label: "Amount (₹)", type: "number", required: true, step: "0.01", min: 0.01 },
+    { name: "date", label: "Date", type: "date" }
+  ],
+  columns: [
+    { label: "ID", render: r => "#" + r.id },
+    { label: "Date", render: r => GS.fmtDate(r.date) },
+    { label: "Account", render: r => "<b>" + GS.esc(r.accountType) + "</b>" },
+    { label: "Description", render: r => GS.esc(r.description || "-") },
+    { label: "Type", render: r => GS.badge(r.transactionType) },
+    { label: "Amount", num: true, render: r => "<b>" + GS.money(r.amount) + "</b>" }
+  ],
+  stats: rows => {
+    const t = k => rows.filter(r => r.transactionType === k).reduce((a, r) => a + (r.amount || 0), 0);
+    return [
+      { label: "Total credits", value: GS.money(t("CREDIT")), icon: "trend" },
+      { label: "Total debits", value: GS.money(t("DEBIT")), icon: "card", tone: "blue" },
+      { label: "Balance", value: GS.money(t("CREDIT") - t("DEBIT")), sub: "Credits minus debits", icon: "wallet", negative: t("CREDIT") < t("DEBIT") },
+      { label: "Entries", value: rows.length, icon: "book", tone: "blue" }
+    ];
+  }
+});
+</script>
+</body>
+</html>

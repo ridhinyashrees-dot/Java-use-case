@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vendors · GridSilo</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="js/app.js"></script>
+<script>
+const root = GS.page("vendors", "Vendors", "Suppliers and service providers");
+GS.crud({
+  root, endpoint: "/api/business/vendors", singular: "Vendor", addLabel: "Add vendor",
+  describe: r => r.name, sort: (a, b) => a.id - b.id,
+  filterBy: { key: "status", label: "All statuses", options: ["ACTIVE", "INACTIVE"] },
+  fields: [
+    { name: "name", label: "Vendor name", required: true, full: true },
+    { name: "contact", label: "Contact (phone / person)" },
+    { name: "email", label: "Email", type: "email" },
+    { name: "serviceType", label: "Service type", list: ["Equipment", "Maintenance", "Electricity", "Transport", "Packaging"] },
+    { name: "status", label: "Status", type: "select", options: ["ACTIVE", "INACTIVE"], default: "ACTIVE" }
+  ],
+  columns: [
+    { label: "ID", render: r => "#" + r.id },
+    { label: "Name", render: r => "<b>" + GS.esc(r.name) + "</b>" },
+    { label: "Contact", render: r => GS.esc(r.contact || "-") },
+    { label: "Email", render: r => r.email ? "<a href='mailto:" + GS.esc(r.email) + "'>" + GS.esc(r.email) + "</a>" : "-" },
+    { label: "Service", render: r => GS.esc(r.serviceType || "-") },
+    { label: "Status", render: r => GS.badge(r.status) }
+  ],
+  stats: rows => [
+    { label: "Total vendors", value: rows.length, icon: "truck" },
+    { label: "Active", value: rows.filter(r => String(r.status).toUpperCase() === "ACTIVE").length, icon: "check" },
+    { label: "Inactive", value: rows.filter(r => String(r.status).toUpperCase() !== "ACTIVE").length, icon: "alert", tone: "amber" }
+  ]
+});
+</script>
+</body>
+</html>
